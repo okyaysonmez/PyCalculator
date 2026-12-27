@@ -2,7 +2,7 @@
 set -euo pipefail
 
 BUNDLE_ID="${BUNDLE_ID:-com.okyaysonmez.pycalculator}"
-APP_DISPLAY_NAME="${APP_DISPLAY_NAME:-Calculator}"
+APP_DISPLAY_NAME="${APP_DISPLAY_NAME:-Simple PyCalculator}"
 
 if [ ! -d "ios/Runner.xcodeproj" ]; then
   echo "Generating fresh iOS platform scaffold via Flutter..."
@@ -28,11 +28,11 @@ fi
 PLIST="ios/Runner/Info.plist"
 if [ -f "$PLIST" ] && [ -x "/usr/libexec/PlistBuddy" ]; then
   echo "Configuring Info.plist (Portrait-only, light status bar, app name)..."
-  /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $APP_DISPLAY_NAME" "$PLIST" 2>/dev/null || \
-    /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $APP_DISPLAY_NAME" "$PLIST"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName \"${APP_DISPLAY_NAME}\"" "$PLIST" 2>/dev/null || \
+    /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string \"${APP_DISPLAY_NAME}\"" "$PLIST"
 
-  /usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_DISPLAY_NAME" "$PLIST" 2>/dev/null || \
-    /usr/libexec/PlistBuddy -c "Add :CFBundleName string $APP_DISPLAY_NAME" "$PLIST"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleName \"${APP_DISPLAY_NAME}\"" "$PLIST" 2>/dev/null || \
+    /usr/libexec/PlistBuddy -c "Add :CFBundleName string \"${APP_DISPLAY_NAME}\"" "$PLIST"
 
   # Lock iPhone orientation to portrait only (no landscape scientific view)
   # and set UIRequiresFullScreen=true to satisfy App Store Connect (avoids error 90474).

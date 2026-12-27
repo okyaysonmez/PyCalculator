@@ -13,7 +13,7 @@ workflows:
       cocoapods: default
       vars:
         BUNDLE_ID: "com.okyaysonmez.pycalculator"
-        APP_DISPLAY_NAME: "Calculator"
+        APP_DISPLAY_NAME: "Simple PyCalculator"
     scripts:
       - name: Configure iOS platform project
         script: |
@@ -57,7 +57,7 @@ workflows:
       cocoapods: default
       vars:
         BUNDLE_ID: "com.okyaysonmez.pycalculator"
-        APP_DISPLAY_NAME: "Calculator"
+        APP_DISPLAY_NAME: "Simple PyCalculator"
     scripts:
       - name: Configure iOS platform project
         script: |

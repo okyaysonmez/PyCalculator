@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.0.3] - 2026-12-27
+- Apple `ITMS-90129` uyarısı düzeltildi: iOS `CFBundleDisplayName` ve `CFBundleName` değerleri `Simple PyCalculator` olarak güncellendi.
+
 ## [1.0.2] - 2026-12-27
 - Özel 1024×1024 iOS uygulama ikonu (`assets/icon/app_icon.png`) oluşturuldu ve Codemagic iOS derlemesine otomatik gömülmesi eklendi.
 - `ITSAppUsesNonExemptEncryption = false` eklendi (TestFlight ihracat uyumluluğu adımı otomatik geçilir).
