@@ -19,9 +19,10 @@ fi
 
 PBXPROJ="ios/Runner.xcodeproj/project.pbxproj"
 if [ -f "$PBXPROJ" ]; then
-  echo "Setting iOS PRODUCT_BUNDLE_IDENTIFIER to $BUNDLE_ID..."
+  echo "Setting iOS PRODUCT_BUNDLE_IDENTIFIER to $BUNDLE_ID and iPhone-only device family..."
   sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = com\\.okyaysonmez\\.pyCalculator;/PRODUCT_BUNDLE_IDENTIFIER = ${BUNDLE_ID};/g" "$PBXPROJ"
   sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = com\\.okyaysonmez\\.pyCalculator\\.RunnerTests;/PRODUCT_BUNDLE_IDENTIFIER = ${BUNDLE_ID}.RunnerTests;/g" "$PBXPROJ"
+  sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' "$PBXPROJ"
 fi
 
 PLIST="ios/Runner/Info.plist"
@@ -33,14 +34,16 @@ if [ -f "$PLIST" ] && [ -x "/usr/libexec/PlistBuddy" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_DISPLAY_NAME" "$PLIST" 2>/dev/null || \
     /usr/libexec/PlistBuddy -c "Add :CFBundleName string $APP_DISPLAY_NAME" "$PLIST"
 
-  # Lock iPhone & iPad orientations to portrait only (no landscape scientific view).
+  # Lock iPhone orientation to portrait only (no landscape scientific view)
+  # and set UIRequiresFullScreen=true to satisfy App Store Connect (avoids error 90474).
   /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" "$PLIST" 2>/dev/null || true
   /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" "$PLIST"
   /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" "$PLIST"
 
   /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations~ipad" "$PLIST" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations~ipad array" "$PLIST"
-  /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations~ipad:0 string UIInterfaceOrientationPortrait" "$PLIST"
+
+  /usr/libexec/PlistBuddy -c "Set :UIRequiresFullScreen true" "$PLIST" 2>/dev/null || \
+    /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" "$PLIST"
 
   # Use light status bar icons on OLED black background.
   /usr/libexec/PlistBuddy -c "Set :UIStatusBarStyle UIStatusBarStyleLightContent" "$PLIST" 2>/dev/null || \
