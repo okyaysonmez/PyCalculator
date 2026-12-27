@@ -45,6 +45,25 @@ if [ -f "$PLIST" ] && [ -x "/usr/libexec/PlistBuddy" ]; then
   # Use light status bar icons on OLED black background.
   /usr/libexec/PlistBuddy -c "Set :UIStatusBarStyle UIStatusBarStyleLightContent" "$PLIST" 2>/dev/null || \
     /usr/libexec/PlistBuddy -c "Add :UIStatusBarStyle string UIStatusBarStyleLightContent" "$PLIST"
+
+  # Declare no non-exempt encryption so TestFlight/App Store Connect skips manual export compliance prompt.
+  /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST" 2>/dev/null || \
+    /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST"
+fi
+
+# Replace default Flutter iOS app icons with our custom 1024x1024 opaque app icon.
+APP_ICON_SRC="assets/icon/app_icon.png"
+ICONSET_DIR="ios/Runner/Assets.xcassets/AppIcon.appiconset"
+if [ -f "$APP_ICON_SRC" ] && [ -d "$ICONSET_DIR" ]; then
+  echo "Installing custom app icon into $ICONSET_DIR..."
+  for target_icon in "$ICONSET_DIR"/*.png; do
+    [ -f "$target_icon" ] || continue
+    px_w="$(sips -g pixelWidth "$target_icon" | awk '/pixelWidth:/ {print $2}')"
+    px_h="$(sips -g pixelHeight "$target_icon" | awk '/pixelHeight:/ {print $2}')"
+    if [ -n "$px_w" ] && [ -n "$px_h" ]; then
+      sips -z "$px_h" "$px_w" "$APP_ICON_SRC" --out "$target_icon" >/dev/null
+    fi
+  done
 fi
 
 # Make launch screen background OLED black to avoid white flash on startup.

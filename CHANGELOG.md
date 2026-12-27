@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.2] - 2026-12-27
+- Özel 1024×1024 iOS uygulama ikonu (`assets/icon/app_icon.png`) oluşturuldu ve Codemagic iOS derlemesine otomatik gömülmesi eklendi.
+- `ITSAppUsesNonExemptEncryption = false` eklendi (TestFlight ihracat uyumluluğu adımı otomatik geçilir).
+- App Store Connect için gizlilik politikası (`PRIVACY_POLICY.md`) eklendi.
+
 ## [1.0.1] - 2026-12-27
 - Flutter 3.47+ `flutter analyze` uyumluluğu düzeltildi (`deprecated_member_use` ve gereksiz import temizliği).
 
