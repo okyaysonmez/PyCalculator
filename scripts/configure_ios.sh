@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BUNDLE_ID="${BUNDLE_ID:-com.okyaysonmez.pycalculator}"
+APP_DISPLAY_NAME="${APP_DISPLAY_NAME:-Calculator}"
+
+if [ ! -d "ios/Runner.xcodeproj" ]; then
+  echo "Generating fresh iOS platform scaffold via Flutter..."
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
+
+  flutter create "$TMP_DIR/py_calculator" \
+    --platforms=ios \
+    --org com.okyaysonmez \
+    --project-name py_calculator
+
+  cp -R "$TMP_DIR/py_calculator/ios" ./ios
+fi
+
+PBXPROJ="ios/Runner.xcodeproj/project.pbxproj"
+if [ -f "$PBXPROJ" ]; then
+  echo "Setting iOS PRODUCT_BUNDLE_IDENTIFIER to $BUNDLE_ID..."
+  sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = com\\.okyaysonmez\\.pyCalculator;/PRODUCT_BUNDLE_IDENTIFIER = ${BUNDLE_ID};/g" "$PBXPROJ"
+  sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = com\\.okyaysonmez\\.pyCalculator\\.RunnerTests;/PRODUCT_BUNDLE_IDENTIFIER = ${BUNDLE_ID}.RunnerTests;/g" "$PBXPROJ"
+fi
+
+PLIST="ios/Runner/Info.plist"
+if [ -f "$PLIST" ] && [ -x "/usr/libexec/PlistBuddy" ]; then
+  echo "Configuring Info.plist (Portrait-only, light status bar, app name)..."
+  /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $APP_DISPLAY_NAME" "$PLIST" 2>/dev/null || \
+    /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $APP_DISPLAY_NAME" "$PLIST"
+
+  /usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_DISPLAY_NAME" "$PLIST" 2>/dev/null || \
+    /usr/libexec/PlistBuddy -c "Add :CFBundleName string $APP_DISPLAY_NAME" "$PLIST"
+
+  # Lock iPhone & iPad orientations to portrait only (no landscape scientific view).
+  /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" "$PLIST" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" "$PLIST"
+  /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" "$PLIST"
+
+  /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations~ipad" "$PLIST" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations~ipad array" "$PLIST"
+  /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations~ipad:0 string UIInterfaceOrientationPortrait" "$PLIST"
+
+  # Use light status bar icons on OLED black background.
+  /usr/libexec/PlistBuddy -c "Set :UIStatusBarStyle UIStatusBarStyleLightContent" "$PLIST" 2>/dev/null || \
+    /usr/libexec/PlistBuddy -c "Add :UIStatusBarStyle string UIStatusBarStyleLightContent" "$PLIST"
+fi
+
+# Make launch screen background OLED black to avoid white flash on startup.
+LAUNCH_STORYBOARD="ios/Runner/Base.lproj/LaunchScreen.storyboard"
+if [ -f "$LAUNCH_STORYBOARD" ]; then
+  sed -i '' 's/red="1" green="1" blue="1"/red="0" green="0" blue="0"/g' "$LAUNCH_STORYBOARD"
+fi
+
+echo "iOS configuration complete."

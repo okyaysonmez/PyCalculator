@@ -1,0 +1,89 @@
+workflows:
+  # ---------------------------------------------------------------------------
+  # 1) Quick iOS Unsigned Build (Apple Developer hesabi gerekmeden hemen calisir)
+  #    - iOS projesini olusturur, analiz + test calistirir ve imzasiz .ipa uretir.
+  # ---------------------------------------------------------------------------
+  ios-unsigned-build:
+    name: iOS Unsigned Build & Tests
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        BUNDLE_ID: "com.okyaysonmez.pycalculator"
+        APP_DISPLAY_NAME: "Calculator"
+    scripts:
+      - name: Configure iOS platform project
+        script: |
+          chmod +x scripts/configure_ios.sh
+          bash scripts/configure_ios.sh
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Analyze Dart code
+        script: flutter analyze
+      - name: Run unit & widget tests
+        script: flutter test
+      - name: Build unsigned iOS release & package IPA
+        script: |
+          flutter build ios --release --no-codesign
+          mkdir -p build/ios/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          (cd build/ios/ipa && zip -r PyCalculator-unsigned.ipa Payload)
+          rm -rf build/ios/ipa/Payload
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/iphoneos/Runner.app
+
+  # ---------------------------------------------------------------------------
+  # 2) iOS Signed Release (TestFlight / App Store Connect)
+  #    - Codemagic arayuzunden App Store Connect API anahtarinizi ekledikten
+  #      sonra bu workflow ile dogrudan iPhone'unuza TestFlight uzerinden
+  #      gonderebilirsiniz.
+  # ---------------------------------------------------------------------------
+  ios-appstore-release:
+    name: iOS App Store / TestFlight Release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.okyaysonmez.pycalculator
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        BUNDLE_ID: "com.okyaysonmez.pycalculator"
+        APP_DISPLAY_NAME: "Calculator"
+    scripts:
+      - name: Configure iOS platform project
+        script: |
+          chmod +x scripts/configure_ios.sh
+          bash scripts/configure_ios.sh
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Analyze & test
+        script: |
+          flutter analyze
+          flutter test
+      - name: Set up code signing settings on Xcode project
+        script: xcode-project use-profiles
+      - name: Build signed IPA for iPhone
+        script: |
+          APP_VERSION=$(tr -d '[:space:]' < VERSION)
+          flutter build ipa --release \
+            --build-name="$APP_VERSION" \
+            --build-number=${PROJECT_BUILD_NUMBER:-1} \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
